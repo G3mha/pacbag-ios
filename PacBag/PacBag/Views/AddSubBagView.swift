@@ -19,11 +19,16 @@ struct AddSubBagView: View {
         maxWeight <= availableWeight
     }
 
+    private var hasChanges: Bool {
+        !bagName.isEmpty || selectedSubBagType != .toiletries || maxWeight != SubBagType.toiletries.defaultWeight
+    }
+
     var body: some View {
         NavigationView {
             List {
                 Section {
                     TextField("Sub-bag Name", text: $bagName)
+                    SaveHint(text: isNameEmpty ? "Give the sub-bag a name to save it." : nil)
 
                     Picker("Type", selection: $selectedSubBagType) {
                         ForEach(SubBagType.allCases, id: \.self) { subBagType in
@@ -62,20 +67,7 @@ struct AddSubBagView: View {
             .listStyle(.plain)
             .navigationTitle("New Sub-bag")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel", systemImage: "xmark") {
-                        dismiss()
-                    }
-                }
-
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save", systemImage: "checkmark") {
-                        saveSubBag()
-                    }
-                    .disabled(isNameEmpty || !fitsInParent)
-                }
-            }
+            .editSheetToolbar(hasChanges: hasChanges, canSave: !isNameEmpty && fitsInParent, onSave: saveSubBag)
         }
         .plainFormSheet()
     }
