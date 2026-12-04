@@ -60,7 +60,7 @@ struct TripDetailView: View {
             AddBagView(trip: trip)
         }
         .sheet(isPresented: $showingEditTrip) {
-            EditTripView(trip: trip)
+            EditTripView(trip: trip, onDelete: deleteTrip)
         }
         .sheet(isPresented: $showingShareView) {
             ShareView(shareableItem: .trip(trip))

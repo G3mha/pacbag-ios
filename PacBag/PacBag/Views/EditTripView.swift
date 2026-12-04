@@ -7,7 +7,9 @@ struct EditTripView: View {
     @Environment(\.dismiss) private var dismiss
     
     @ObservedObject var trip: Trip
-    
+    /// Deletes the trip the way the screen behind the sheet needs. Without it, the sheet has no Delete Trip.
+    var onDelete: (() -> Void)?
+
     @State private var tripName: String
     @State private var destination: String
     @State private var startDate: Date
@@ -15,9 +17,11 @@ struct EditTripView: View {
     @State private var tripDescription: String
     @State private var isCompleted: Bool
     @State private var photoData: Data?
-    
-    init(trip: Trip) {
+    @State private var confirmingDelete = false
+
+    init(trip: Trip, onDelete: (() -> Void)? = nil) {
         self.trip = trip
+        self.onDelete = onDelete
         self._tripName = State(initialValue: trip.name)
         self._destination = State(initialValue: trip.destination)
         self._startDate = State(initialValue: trip.startDate)
@@ -37,6 +41,8 @@ struct EditTripView: View {
 
                     TextField("Description (optional)", text: $tripDescription, axis: .vertical)
                         .lineLimit(2...4)
+
+                    SaveHint(text: saveHint)
                 }
 
                 TripDatesSection(startDate: $startDate, endDate: $endDate)
@@ -50,39 +56,48 @@ struct EditTripView: View {
                     Toggle("Mark as Completed", isOn: $isCompleted)
                 }
 
-                Section(header: Text("Contents").solidSectionHeader()) {
-                    PackingProgressView(
-                        packed: trip.packedItems,
-                        total: trip.totalItems,
-                        weight: trip.totalWeight
-                    )
+                if onDelete != nil {
+                    Section {
+                        ListGlassButton(title: "Delete Trip", systemImage: "trash", role: .destructive) {
+                            confirmingDelete = true
+                        }
+                    }
                 }
             }
             .listStyle(.plain)
             .navigationTitle("Edit Trip")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel", systemImage: "xmark") {
-                        dismiss()
-                    }
-                }
-                
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save", systemImage: "checkmark") {
-                        saveTrip()
-                    }
-                    .disabled(!isFormValid)
-                }
-            }
+            .editSheetToolbar(hasChanges: hasChanges, canSave: saveHint == nil, onSave: saveTrip)
         }
         .plainFormSheet()
+        .alert("Delete Trip", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) {
+                dismiss()
+                onDelete?()
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Are you sure you want to delete \"\(trip.isGone ? tripName : trip.name)\"? This will also delete all bags and items in this trip. This action cannot be undone.")
+        }
     }
     
-    private var isFormValid: Bool {
-        !tripName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !destination.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        endDate > startDate
+    /// What's stopping Save, or nil when the trip can be saved.
+    private var saveHint: String? {
+        if tripName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Give the trip a name to save it." }
+        if destination.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Add a destination to save the trip." }
+        if endDate <= startDate { return "The trip has to end after it starts." }
+        return nil
+    }
+
+    private var hasChanges: Bool {
+        guard !trip.isGone else { return false }
+        return tripName != trip.name
+            || destination != trip.destination
+            || startDate != trip.startDate
+            || endDate != trip.endDate
+            || tripDescription != (trip.tripDescription ?? "")
+            || isCompleted != trip.isCompleted
+            || photoData != trip.photoData
     }
     
     private func saveTrip() {

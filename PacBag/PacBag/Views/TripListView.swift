@@ -65,7 +65,7 @@ struct TripListView: View {
                 SettingsView()
             }
             .sheet(item: $tripToEdit) { trip in
-                EditTripView(trip: trip)
+                EditTripView(trip: trip) { deleteTrip(trip) }
             }
             .sheet(item: $tripToShare) { trip in
                 ShareView(shareableItem: .trip(trip))
