@@ -59,11 +59,17 @@ struct AddBagView: View {
         bagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var hasChanges: Bool {
+        !bagName.isEmpty || selectedBagType != .suitcase
+            || maxWeight != BagType.suitcase.defaultWeight || bagWeight != BagType.suitcase.defaultBagWeight
+    }
+
     var body: some View {
         NavigationView {
             List {
                 Section {
                     TextField("Bag Name", text: $bagName)
+                    SaveHint(text: isNameEmpty ? "Give the bag a name to save it." : nil)
 
                     Picker("Type", selection: $selectedBagType) {
                         ForEach(BagType.allCases, id: \.self) { bagType in
@@ -89,20 +95,7 @@ struct AddBagView: View {
             .listStyle(.plain)
             .navigationTitle("New Bag")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel", systemImage: "xmark") {
-                        dismiss()
-                    }
-                }
-
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save", systemImage: "checkmark") {
-                        saveBag()
-                    }
-                    .disabled(isNameEmpty)
-                }
-            }
+            .editSheetToolbar(hasChanges: hasChanges, canSave: !isNameEmpty, onSave: saveBag)
             .sheet(item: $bagToFill, onDismiss: { dismiss() }) { bag in
                 PackingTemplatesView(bag: bag)
             }
