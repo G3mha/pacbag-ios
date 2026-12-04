@@ -82,11 +82,7 @@ struct TripHeaderView: View {
     }
 
     private var nights: String {
-        switch trip.duration {
-        case ..<1: return "day trip"
-        case 1: return "1 night"
-        default: return "\(trip.duration) nights"
-        }
+        TripDatesSection.nightsText(trip.duration)
     }
 
     private var spokenText: String {
