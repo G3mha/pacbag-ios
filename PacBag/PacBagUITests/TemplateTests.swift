@@ -115,7 +115,7 @@ final class TemplateTests: XCTestCase {
         type(trip, into: "Trip Name")
         type("Nowhere", into: "Destination")
         dismissKeyboard()
-        app.buttons["Create"].firstMatch.tap()
+        app.buttons["Save"].firstMatch.tap()
 
         let row = app.staticTexts[trip].firstMatch
         XCTAssertTrue(app.scrollUntilExists(row), "trip row never appeared")

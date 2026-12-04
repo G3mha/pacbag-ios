@@ -46,7 +46,7 @@ class PacBagUITestCase: XCTestCase {
         destinationField.typeText(destination)
         dismissKeyboard()
 
-        app.buttons["Create"].firstMatch.tap()
+        app.buttons["Save"].firstMatch.tap()
     }
 
     func openTrip(_ name: String) {

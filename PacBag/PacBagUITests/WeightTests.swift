@@ -82,7 +82,7 @@ final class WeightTests: XCTestCase {
         let dest = app.textFields["Destination"].firstMatch
         dest.tap(); dest.typeText(destination)
         dismissKeyboard()
-        app.buttons["Create"].firstMatch.tap()
+        app.buttons["Save"].firstMatch.tap()
     }
 
     private func openTrip(_ name: String) {

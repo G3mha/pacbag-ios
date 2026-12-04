@@ -129,7 +129,7 @@ final class DeleteTests: XCTestCase {
     }
 
     /// The toolbar buttons stay reachable with the keyboard up, so there's no
-    /// need to dismiss it before tapping Create or Save.
+    /// need to dismiss it before tapping Save.
     private func createTrip(name: String, withBag: Bool = false) {
         let first = app.buttons["Create Your First Trip"].firstMatch
         tap(first.waitForExistence(timeout: 3) ? first : app.buttons["Add"].firstMatch)
@@ -141,7 +141,7 @@ final class DeleteTests: XCTestCase {
         tap(destination)
         destination.typeText("Nowhere")
 
-        tap(app.buttons["Create"].firstMatch)
+        tap(app.buttons["Save"].firstMatch)
         XCTAssertTrue(app.scrollUntilExists(app.staticTexts[name].firstMatch), "\(name) was not created")
 
         // New Trip no longer creates a bag, so the bag is added the way a person would.

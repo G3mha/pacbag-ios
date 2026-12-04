@@ -73,7 +73,7 @@ final class ScreenshotTests: XCTestCase {
         destinationField.typeText(destination)
         dismissKeyboard()
 
-        app.buttons["Create"].firstMatch.tap()
+        app.buttons["Save"].firstMatch.tap()
     }
 
     private func openFirstTrip() {
