@@ -6,6 +6,7 @@ struct BagDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var bag: Bag
     @StateObject private var settingsManager = SettingsManager.shared
+    @State private var packingFeedback = PackingFeedback()
 
     @State private var showingAddItem = false
     @State private var showingAddSubBag = false
@@ -134,6 +135,7 @@ struct BagDetailView: View {
         .navigationTitle(bag.name.isEmpty ? "Unnamed Bag" : bag.name)
         .navigationBarTitleDisplayMode(.large)
         .refreshesOnContextChange(bag)
+        .sensoryFeedback(trigger: packingFeedback) { _, feedback in .packing(feedback.packed) }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 menu
@@ -307,6 +309,7 @@ struct BagDetailView: View {
     private func toggleItemPacked(_ item: Item) {
         withAnimation {
             item.isPacked.toggle()
+            packingFeedback.play(packed: item.isPacked)
             bag.currentWeight = bag.itemsArray.reduce(0) { $0 + $1.totalWeight }
             saveContext()
         }
