@@ -4,86 +4,76 @@ import CoreData
 struct EditBagView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
-    
+
     @ObservedObject var bag: Bag
-    
+    /// Deletes the bag the way the screen behind the sheet needs. Without it, the sheet has no Delete Bag.
+    var onDelete: (() -> Void)?
+
     @State private var bagName: String
     @State private var maxWeight: Double
     @State private var bagWeight: Double
-    @State private var showingDeleteAllConfirmation = false
+    @State private var confirmingDelete = false
 
-    init(bag: Bag) {
+    init(bag: Bag, onDelete: (() -> Void)? = nil) {
         self.bag = bag
+        self.onDelete = onDelete
         self._bagName = State(initialValue: bag.name)
         self._maxWeight = State(initialValue: bag.maxWeight)
         self._bagWeight = State(initialValue: bag.bagWeight)
     }
-    
+
     var body: some View {
         NavigationView {
             List {
                 Section {
                     TextField("Bag Name", text: $bagName)
+                    SaveHint(text: isNameEmpty ? "Give the bag a name to save it." : nil)
                 }
 
                 BagWeightSection(bagWeight: $bagWeight, maxWeight: $maxWeight)
 
-                Section(header: Text("Contents").solidSectionHeader()) {
-                    PackingProgressView(
-                        packed: bag.packedItemsCount,
-                        total: bag.totalItemsCount,
-                        weight: bagWeight + bag.itemsWeight,
-                        maxWeight: maxWeight
-                    )
+                if !bag.isGone {
+                    Section(header: Text("With what's in it").solidSectionHeader()) {
+                        // Follows the sliders, so the limit can be tried against the real contents before saving.
+                        WeightGauge(bagWeight: bagWeight, itemsWeight: bag.itemsWeight, maxWeight: maxWeight)
+                            .padding(.vertical, 6)
+                    }
                 }
 
-                Section {
-                    Button("Reset Packing Status") {
-                        resetPackingStatus()
+                if onDelete != nil {
+                    Section {
+                        ListGlassButton(title: "Delete Bag", systemImage: "trash", role: .destructive) {
+                            confirmingDelete = true
+                        }
                     }
-
-                    Button("Delete All Items", role: .destructive) {
-                        showingDeleteAllConfirmation = true
-                    }
-                    .disabled(bag.itemsArray.isEmpty)
                 }
             }
             .listStyle(.plain)
             .navigationTitle("Edit Bag")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel", systemImage: "xmark") {
-                        dismiss()
-                    }
-                }
-                
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save", systemImage: "checkmark") {
-                        saveBag()
-                    }
-                    .disabled(bagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
+            .editSheetToolbar(hasChanges: hasChanges, canSave: !isNameEmpty, onSave: saveBag)
         }
         .plainFormSheet()
-        .alert("Delete All Items", isPresented: $showingDeleteAllConfirmation) {
+        .alert("Delete Bag", isPresented: $confirmingDelete) {
             Button("Delete", role: .destructive) {
-                deleteAllItems()
+                dismiss()
+                onDelete?()
             }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text(deleteAllMessage)
+            Text("Are you sure you want to delete \"\(bag.isGone ? bagName : bag.name)\" and everything in it? This action cannot be undone.")
         }
     }
 
-    private var deleteAllMessage: String {
-        let count = bag.itemsArray.count
-        let items = count == 1 ? "the 1 item" : "all \(count) items"
-        let subBags = bag.subBagsArray.isEmpty ? "" : " Sub-bags and what's in them stay."
-        return "This deletes \(items) in \(bag.name).\(subBags) This can't be undone."
+    private var isNameEmpty: Bool {
+        bagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
-    
+
+    private var hasChanges: Bool {
+        guard !bag.isGone else { return false }
+        return bagName != bag.name || maxWeight != bag.maxWeight || bagWeight != bag.bagWeight
+    }
+
     private func saveBag() {
         withAnimation {
             bag.name = bagName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -93,35 +83,6 @@ struct EditBagView: View {
             do {
                 try viewContext.save()
                 dismiss()
-            } catch {
-                print("Failed to save bag changes: \(error)")
-            }
-        }
-    }
-    
-    private func deleteAllItems() {
-        withAnimation {
-            for item in bag.itemsArray {
-                viewContext.delete(item)
-            }
-            bag.currentWeight = 0.0
-            
-            do {
-                try viewContext.save()
-            } catch {
-                print("Failed to save bag changes: \(error)")
-            }
-        }
-    }
-
-    private func resetPackingStatus() {
-        withAnimation {
-            for item in bag.itemsArray {
-                item.isPacked = false
-            }
-
-            do {
-                try viewContext.save()
             } catch {
                 print("Failed to save bag changes: \(error)")
             }

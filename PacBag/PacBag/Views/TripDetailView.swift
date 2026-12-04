@@ -69,7 +69,7 @@ struct TripDetailView: View {
             CustomTemplateCreationView(sourceTrip: trip, sourceBag: nil)
         }
         .sheet(item: $bagToEdit) { bag in
-            EditBagView(bag: bag)
+            EditBagView(bag: bag) { deleteBag(bag) }
         }
         .sheet(item: $bagToShare) { bag in
             ShareView(shareableItem: .bag(bag))

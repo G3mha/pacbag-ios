@@ -3,6 +3,7 @@ import CoreData
 
 struct BagDetailView: View {
     @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject var bag: Bag
     @StateObject private var settingsManager = SettingsManager.shared
 
@@ -12,6 +13,7 @@ struct BagDetailView: View {
     @State private var showingTemplates = false
     @State private var showingShareView = false
     @State private var showingCreateTemplate = false
+    @State private var confirmingDeleteAll = false
     @State private var openedItem: Item?
     @FocusState private var quickAddFocused: Bool
 
@@ -147,7 +149,19 @@ struct BagDetailView: View {
             AddSubBagView(parentBag: bag)
         }
         .sheet(isPresented: $showingEditBag) {
-            EditBagView(bag: bag)
+            EditBagView(bag: bag) {
+                viewContext.delete(bag)
+                saveContext()
+                dismiss()
+            }
+        }
+        .alert("Delete All Items", isPresented: $confirmingDeleteAll) {
+            Button("Delete", role: .destructive) {
+                deleteAllItems()
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text(deleteAllMessage)
         }
         .sheet(isPresented: $showingTemplates) {
             PackingTemplatesView(bag: bag)
@@ -187,6 +201,11 @@ struct BagDetailView: View {
                 setAllPacked(false)
             }
             .disabled(bag.packedItemsCount == 0)
+
+            Button("Delete All Items", systemImage: "trash", role: .destructive) {
+                confirmingDeleteAll = true
+            }
+            .disabled(bag.itemsArray.isEmpty)
 
             Divider()
 
@@ -259,6 +278,23 @@ struct BagDetailView: View {
 
     private func inSortOrder(_ comparison: ComparisonResult) -> Bool {
         sortAscending ? comparison == .orderedAscending : comparison == .orderedDescending
+    }
+
+    private var deleteAllMessage: String {
+        let count = bag.itemsArray.count
+        let items = count == 1 ? "the 1 item" : "all \(count) items"
+        let subBags = bag.subBagsArray.isEmpty ? "" : " Sub-bags and what's in them stay."
+        return "This deletes \(items) in \(bag.name).\(subBags) This can't be undone."
+    }
+
+    private func deleteAllItems() {
+        withAnimation {
+            for item in bag.itemsArray {
+                viewContext.delete(item)
+            }
+            bag.currentWeight = 0.0
+            saveContext()
+        }
     }
 
     private func setAllPacked(_ isPacked: Bool) {
