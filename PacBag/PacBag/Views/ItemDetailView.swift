@@ -85,6 +85,7 @@ struct ItemDetailView: View {
 
                 Section {
                     Toggle("Packed", isOn: $item.isPacked)
+                        .sensoryFeedback(trigger: item.isPacked) { _, packed in .packing(packed) }
                         .onChange(of: item.isPacked) { _, _ in
                             try? viewContext.save()
                         }
