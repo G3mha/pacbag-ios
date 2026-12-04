@@ -14,6 +14,7 @@ struct TripDetailView: View {
     @State private var bagToEdit: Bag?
     @State private var bagToShare: Bag?
     @State private var bagToDelete: Bag?
+    @State private var packingFeedback = PackingFeedback()
 
     var body: some View {
         List {
@@ -41,6 +42,7 @@ struct TripDetailView: View {
         .navigationTitle(trip.name)
         .navigationBarTitleDisplayMode(.large)
         .refreshesOnContextChange(trip)
+        .sensoryFeedback(trigger: packingFeedback) { _, feedback in .packing(feedback.packed) }
         .toolbar {
             ToolbarItem(placement: .status) {
                 Button(action: { showingAddBag = true }) {
@@ -179,6 +181,7 @@ struct TripDetailView: View {
             for bag in trip.bagsArray {
                 bag.setAllItemsPacked(isPacked)
             }
+            packingFeedback.play(packed: isPacked)
             saveContext()
         }
     }

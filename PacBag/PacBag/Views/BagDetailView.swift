@@ -302,6 +302,7 @@ struct BagDetailView: View {
     private func setAllPacked(_ isPacked: Bool) {
         withAnimation {
             bag.setAllItemsPacked(isPacked)
+            packingFeedback.play(packed: isPacked)
             saveContext()
         }
     }
