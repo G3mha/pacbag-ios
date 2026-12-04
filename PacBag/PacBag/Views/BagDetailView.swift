@@ -16,6 +16,7 @@ struct BagDetailView: View {
     @State private var showingCreateTemplate = false
     @State private var confirmingDeleteAll = false
     @State private var openedItem: Item?
+    @State private var lastDeleted: DeletedItem?
     @FocusState private var quickAddFocused: Bool
 
     private var sortOrder: ItemSortOrder {
@@ -130,7 +131,7 @@ struct BagDetailView: View {
         }
         .listStyle(.plain)
         .safeAreaInset(edge: .bottom) {
-            QuickAddBar(bag: bag, isFocused: $quickAddFocused) { showingAddItem = true }
+            QuickAddBar(bag: bag, isFocused: $quickAddFocused, deleted: $lastDeleted) { showingAddItem = true }
         }
         .navigationTitle(bag.name.isEmpty ? "Unnamed Bag" : bag.name)
         .navigationBarTitleDisplayMode(.large)
@@ -318,6 +319,7 @@ struct BagDetailView: View {
 
     private func deleteItem(_ item: Item) {
         withAnimation {
+            lastDeleted = DeletedItem(item)
             // Update bag weight before deleting the item
             if let itemBag = item.bag {
                 // Ensure we don't go negative

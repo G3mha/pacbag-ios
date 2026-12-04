@@ -9,6 +9,8 @@ struct QuickAddBar: View {
     @ObservedObject var bag: Bag
     /// Owned by the bag screen, which drops it before opening an item.
     var isFocused: FocusState<Bool>.Binding
+    /// Set by the bag screen when a row is deleted, for the Undo pill.
+    @Binding var deleted: DeletedItem?
     /// Opens the full item form, for anything a one-line entry can't say.
     var onAddItem: () -> Void
     @ObservedObject private var consent = AIConsent.shared
@@ -70,6 +72,10 @@ struct QuickAddBar: View {
             guard !lastAdded.isEmpty, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
             lastAdded = []
         }
+        .task(id: deleted?.id) {
+            guard deleted != nil, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            deleted = nil
+        }
         // Detached from the view: leaving the bag would cancel a request the server already paid for,
         // free its items, and opening the bag again would send the same request twice.
         .task(id: bag.itemsArray.count) { Task { await fill.fillMissing(in: bag, context: viewContext) } }
@@ -101,10 +107,11 @@ struct QuickAddBar: View {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private enum BannerKind { case none, added, offer }
+    private enum BannerKind { case none, deleted, added, offer }
 
     /// One pill at a time, so the undo and the AI offer never draw over each other.
     private var bannerKind: BannerKind {
+        if deleted != nil { return .deleted }
         if !stillAdded.isEmpty { return .added }
         if consent.shouldOffer && !AIFill.waiting(in: bag).isEmpty { return .offer }
         return .none
@@ -112,16 +119,10 @@ struct QuickAddBar: View {
 
     @ViewBuilder private var banner: some View {
         switch bannerKind {
+        case .deleted:
+            undoPill("Deleted \(deleted?.name ?? "")", action: undoDelete)
         case .added:
-            HStack(spacing: 12) {
-                Text(addedSummary)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Button("Undo", action: undo)
-                    .fontWeight(.semibold)
-                    .accessibilityIdentifier(AccessibilityID.quickAddUndo)
-            }
-            .pill()
+            undoPill(addedSummary, action: undo)
         case .offer:
             Button(offerText) { showingConsent = true }
                 .multilineTextAlignment(.center)
@@ -130,6 +131,18 @@ struct QuickAddBar: View {
         case .none:
             EmptyView()
         }
+    }
+
+    private func undoPill(_ summary: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 12) {
+            Text(summary)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Button("Undo", action: action)
+                .fontWeight(.semibold)
+                .accessibilityIdentifier(AccessibilityID.quickAddUndo)
+        }
+        .pill()
     }
 
     @ViewBuilder private var photoButton: some View {
@@ -172,6 +185,7 @@ struct QuickAddBar: View {
         }
         item.photoData = jpeg
         try? viewContext.save()
+        deleted = nil
         lastAdded = [item]
         await fill.fillFromPhoto(item, isNewRow: true, context: viewContext)
     }
@@ -196,6 +210,7 @@ struct QuickAddBar: View {
             return
         }
         withAnimation {
+            deleted = nil
             lastAdded = lines.compactMap { QuickAdd.add($0, to: bag, in: viewContext) }
         }
     }
@@ -204,6 +219,13 @@ struct QuickAddBar: View {
         withAnimation {
             stillAdded.forEach { QuickAdd.remove($0, in: viewContext) }
             lastAdded = []
+        }
+    }
+
+    private func undoDelete() {
+        withAnimation {
+            deleted?.restore(in: viewContext)
+            deleted = nil
         }
     }
 }
