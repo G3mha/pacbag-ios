@@ -17,8 +17,15 @@ struct TripHeaderView: View {
                 .font(.headline)
 
                 HStack(spacing: 20) {
-                    ProgressRing(packed: trip.packedItems, total: trip.totalItems)
-                        .frame(width: 112, height: 112)
+                    VStack(spacing: 8) {
+                        ProgressRing(packed: trip.packedItems, total: trip.totalItems)
+                            .frame(width: 112, height: 112)
+                        if isAllPacked {
+                            Text("All packed")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.green)
+                        }
+                    }
 
                     VStack(alignment: .leading, spacing: 10) {
                         fact(countdown.value, countdown.caption)
@@ -85,10 +92,14 @@ struct TripHeaderView: View {
         TripDatesSection.nightsText(trip.duration)
     }
 
+    private var isAllPacked: Bool {
+        trip.totalItems > 0 && trip.packedItems == trip.totalItems
+    }
+
     private var spokenText: String {
         let packing = trip.totalItems == 0
             ? "No items yet"
-            : "\(trip.packedItems) of \(trip.totalItems) items packed"
+            : "\(isAllPacked ? "All packed. " : "")\(trip.packedItems) of \(trip.totalItems) items packed"
         return "\(trip.destination). \(packing). \(countdown.value) \(countdown.caption). \(dates), \(nights). "
             + "\(trip.totalWeight.oneDecimal) kilograms \(trip.totalBags == 1 ? "in 1 bag" : "in \(trip.totalBags) bags")."
     }
